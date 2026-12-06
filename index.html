@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Black Flag Army — Sponsorship Deal & Invoice Manager</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #090d16;
+      color: #f8fafc;
+    }
+    .font-gaming {
+      font-family: 'Rajdhani', sans-serif;
+    }
+    .card-glow {
+      box-shadow: 0 0 40px rgba(245, 158, 11, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #invoice-capture, #invoice-capture * {
+        visibility: visible;
+      }
+      #invoice-capture {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        box-shadow: none !important;
+        border: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 pb-12">
+
+  <!-- Top Navbar -->
+  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center font-gaming font-bold text-slate-950 text-xl shadow-lg">
+          BFA
+        </div>
+        <div>
+          <h1 class="font-bold text-base sm:text-lg leading-tight text-white">Black Flag Army — Deal & Invoice Studio</h1>
+          <p class="text-xs text-slate-400">Live Deal Card, Advance/Baki Tracker & Brand Invoice</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="exportBackupJSON()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition" title="Download backup JSON">
+          Export Backup
+        </button>
+        <label class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer" title="Restore backup JSON">
+          Import Backup
+          <input type="file" id="importFile" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+        </label>
+        <button onclick="resetDefaults()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+          Reset Default
+        </button>
+        <span id="save-badge" class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          Auto-saved
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+    <!-- LEFT COLUMN: Editor Controls -->
+    <div class="lg:col-span-6 space-y-5">
+
+      <!-- Section 1: Deal & Creator Details -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-5">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-amber-400">1. Deal & Creator Details</h2>
+          <span class="text-xs text-slate-400">Real-time sync</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Creator Name / Alias</label>
+            <input type="text" id="creatorName" oninput="updateAll()"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Deal Status</label>
+            <select id="dealStatus" onchange="updateAll()"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+              <option value="DEAL CONFIRMED">DEAL CONFIRMED</option>
+              <option value="ADVANCE RECEIVED">ADVANCE RECEIVED</option>
+              <option value="SCRIPT APPROVED">SCRIPT APPROVED</option>
+              <option value="VIDEO LIVE">VIDEO LIVE</option>
+              <option value="PAYMENT COMPLETED">PAYMENT COMPLETED</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Brand Name</label>
+            <input type="text" id="brandName" oninput="updateAll()"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">App / Category</label>
+            <input type="text" id="brandCategory" oninput="updateAll()"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+          </div>
+        </div>
+
+        <!-- Commercials -->
+        <div class="grid grid-cols-3 gap-3 bg-slate-950/70 p-3.5 rounded-xl border border-slate-800">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Initial Quote (₹)</label>
+            <input type="number" id="initialQuote" oninput="updateAll()"
+              class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-slate-300 focus:outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-emerald-400 mb-1">Final Deal (₹)</label>
+            <input type="number" id="finalDeal" oninput="updateAll()"
+              class="w-full bg-slate-900 border border-emerald-500/50 rounded-lg px-2.5 py-2 text-sm font-bold text-emerald-400 focus:outline-none focus:border-emerald-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Target Upload</label>
+            <input type="text" id="uploadDate" oninput="updateAll()"
+              class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+          </div>
+        </div>
+
+        <!-- Deliverables Checklist -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="block text-xs font-medium text-slate-400">Deliverables (Click to toggle / edit)</label>
+            <button onclick="addDeliverable()" class="text-xs text-amber-400 hover:text-amber-300 font-medium">+ Add Item</button>
+          </div>
+          <div id="deliverables-editor" class="space-y-2"></div>
+        </div>
+
+        <!-- Creator Instructions / Talking Points -->
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Creator Script / Key Talking Points</label>
+          <textarea id="talkingPoints" rows="3" oninput="updateAll()"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"></textarea>
+        </div>
+      </div>
+
+      <!-- Section 2: Advance & Baki (Balance) Payment Tracker -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-emerald-400">2. Advance & Baki (Balance) Tracker</h2>
+          <span id="payment-status-pill" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            50% Advance Paid
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-emerald-400 mb-1">Advance Received (₹)</label>
+            <input type="number" id="advanceAmount" oninput="updateAll()"
+              class="w-full bg-slate-950 border border-emerald-500/40 rounded-lg px-3 py-2 text-sm font-bold text-emerald-400 focus:outline-none focus:border-emerald-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-rose-400 mb-1">Baki / Balance Due (₹)</label>
+            <input type="text" id="bakiAmountDisplay" readonly
+              class="w-full bg-slate-950/60 border border-slate-800 rounded-lg px-3 py-2 text-sm font-bold text-rose-400 cursor-not-allowed" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Advance Date / Ref</label>
+            <input type="text" id="advanceRef" oninput="updateAll()" placeholder="e.g. UPI / 06 Dec"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+          </div>
+        </div>
+
+        <!-- Visual Progress Bar -->
+        <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2">
+          <div class="flex justify-between text-xs">
+            <span class="text-slate-400">Payment Progress: <strong id="paid-percent-text" class="text-emerald-400">50%</strong></span>
+            <span class="text-slate-400">Baki Trigger: <strong id="baki-condition-text" class="text-amber-300">On Video Publish</strong></span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="payment-progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300" style="width: 50%"></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+            <div>
+              <label class="block text-[11px] font-medium text-slate-400 mb-1">Baki Kab Milega (Condition)</label>
+              <input type="text" id="bakiCondition" oninput="updateAll()"
+                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-400 mb-1">Payment Mode / Note</label>
+              <input type="text" id="paymentNote" oninput="updateAll()"
+                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500" />
+            </div>
+          </div>
+        </div>
+
+        <button onclick="copyPaymentReminder()" id="copyPaymentBtn"
+          class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-medium text-amber-300 transition flex items-center justify-center gap-2">
+          <span>Copy Payment & Baki Status (For Brand / Creator)</span>
+        </button>
+      </div>
+
+      <!-- Section 3: Brand Invoice Settings -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-sky-400">3. Brand Invoice Details</h2>
+          <button onclick="switchPreviewTab('invoice')" class="text-xs text-sky-400 hover:underline">Open Invoice Preview →</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Invoice Number</label>
+            <input type="text" id="invNumber" oninput="updateAll()"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Invoice Date</label>
+            <input type="text" id="invDate" oninput="updateAll()"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">GST %</label>
+            <select id="gstRate" onchange="updateAll()"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500">
+              <option value="0">0% (No GST)</option>
+              <option value="18">18% GST</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Billed From (Your / Channel Legal Name)</label>
+            <input type="text" id="billedFrom" oninput="updateAll()"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Billed To (Brand / Agency Name)</label>
+            <input type="text" id="billedTo" oninput="updateAll()"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Brand GSTIN / Address (Optional)</label>
+            <input type="text" id="brandGstAddress" oninput="updateAll()" placeholder="e.g. GSTIN: 07AAAAA0000A1Z5"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Your Bank / UPI / PAN Details</label>
+            <input type="text" id="bankDetails" oninput="updateAll()" placeholder="UPI: name@upi | PAN: ABCDE1234F"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT COLUMN: Switchable Live Preview (Creator Card OR Brand Invoice) -->
+    <div class="lg:col-span-6 space-y-4 lg:sticky lg:top-20">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900 p-2 rounded-xl border border-slate-800">
+        <div class="flex gap-1.5">
+          <button id="tab-card" onclick="switchPreviewTab('card')"
+            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 transition">
+            Creator Deal Card
+          </button>
+          <button id="tab-invoice" onclick="switchPreviewTab('invoice')"
+            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">
+            Brand Invoice
+          </button>
+        </div>
+        <span class="text-xs text-slate-400 pr-2">1-Click Export</span>
+      </div>
+
+      <!-- VIEW 1: CREATOR DEAL CARD -->
+      <div id="view-card" class="space-y-4">
+        <div id="deal-card-capture" class="rounded-2xl overflow-hidden border border-amber-500/30 bg-gradient-to-br from-slate-900 via-[#0d1322] to-slate-950 p-6 card-glow relative">
+          <!-- Top Banner -->
+          <div class="flex items-start justify-between gap-4 border-b border-slate-800/90 pb-4">
+            <div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[11px] font-bold tracking-wider uppercase mb-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                <span id="prev-status">DEAL CONFIRMED</span>
+              </div>
+              <h3 class="font-gaming text-3xl font-bold tracking-wide text-white uppercase leading-none">
+                BLACK FLAG ARMY <span class="text-amber-400">×</span> <span id="prev-brand">SKILLWAR</span>
+              </h3>
+              <p class="text-xs text-slate-400 mt-1">
+                Creator Brief for <span id="prev-creator" class="text-slate-200 font-semibold">Aawara Bhai</span> • <span id="prev-category">Tournament App</span>
+              </p>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Target Upload</span>
+              <span id="prev-date" class="text-sm font-bold text-white bg-slate-800/90 px-2.5 py-1 rounded-md inline-block mt-1 border border-slate-700">
+                This Week
+              </span>
+            </div>
+          </div>
+
+          <!-- Financials + Advance / Baki Box -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 my-5">
+            <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3">
+              <span class="text-[10px] uppercase tracking-wider text-slate-400 block">Quote</span>
+              <span id="prev-quote" class="text-sm font-semibold text-slate-400 line-through mt-0.5 block">₹90,000</span>
+            </div>
+            <div class="bg-emerald-950/30 border border-emerald-500/30 rounded-xl p-3">
+              <span class="text-[10px] uppercase tracking-wider text-emerald-400 block">Final Deal</span>
+              <span id="prev-final" class="text-lg font-extrabold text-emerald-400 mt-0.5 block">₹80,000</span>
+            </div>
+            <div class="bg-slate-950/90 border border-emerald-500/20 rounded-xl p-3">
+              <span class="text-[10px] uppercase tracking-wider text-emerald-300 block">Advance Paid</span>
+              <span id="prev-advance" class="text-base font-bold text-emerald-300 mt-0.5 block">₹40,000</span>
+            </div>
+            <div class="bg-rose-950/25 border border-rose-500/30 rounded-xl p-3">
+              <span class="text-[10px] uppercase tracking-wider text-rose-300 block">Baki (Balance)</span>
+              <span id="prev-baki" class="text-base font-bold text-rose-400 mt-0.5 block">₹40,000</span>
+            </div>
+          </div>
+
+          <!-- Deliverables Section -->
+          <div class="mb-5">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-2.5 flex items-center gap-2">
+              <span>Deliverables Checklist</span>
+              <span class="h-px flex-1 bg-slate-800"></span>
+            </h4>
+            <ul id="prev-deliverables" class="space-y-2 text-sm"></ul>
+          </div>
+
+          <!-- Talking Points Box -->
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5 mb-4">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400 block mb-1">Key Script / Video Points</span>
+            <p id="prev-points" class="text-xs text-slate-300 leading-relaxed whitespace-pre-line"></p>
+          </div>
+
+          <!-- Footer Payment Condition -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800/80 text-xs">
+            <span class="text-slate-400">Baki Trigger: <strong id="prev-payment-terms" class="text-slate-200">On Video Publish</strong></span>
+            <span class="text-amber-400/90 font-medium">@blackflagarmy9340</span>
+          </div>
+        </div>
+
+        <!-- Action Buttons for Card -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button onclick="copyWhatsAppText()" id="copyBtn"
+            class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/50">
+            <span>Copy WhatsApp Summary</span>
+          </button>
+          <button onclick="downloadCardImage()" id="downloadBtn"
+            class="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-amber-950/50">
+            <span>Download Card as PNG</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- VIEW 2: BRAND INVOICE -->
+      <div id="view-invoice" class="hidden space-y-4">
+        <div id="invoice-capture" class="rounded-2xl bg-white text-slate-900 p-6 sm:p-8 shadow-2xl border border-slate-200">
+          <!-- Invoice Header -->
+          <div class="flex justify-between items-start border-b-2 border-slate-900 pb-5">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 bg-slate-900 text-amber-400 text-[11px] font-bold tracking-widest uppercase rounded mb-1.5">
+                Sponsorship Invoice
+              </span>
+              <h3 id="inv-prev-from" class="text-xl font-extrabold text-slate-900">Black Flag Army Media</h3>
+              <p class="text-xs text-slate-500 mt-0.5">YouTube Channel: @blackflagarmy9340</p>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500 uppercase font-semibold">Invoice No.</div>
+              <div id="inv-prev-number" class="text-base font-bold text-slate-900">BFA-2026-001</div>
+              <div class="text-xs text-slate-500 mt-1">Date: <span id="inv-prev-date" class="font-semibold text-slate-800">06 Dec 2026</span></div>
+            </div>
+          </div>
+
+          <!-- Billed To -->
+          <div class="my-5 flex flex-wrap justify-between gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Billed To</span>
+              <div id="inv-prev-to" class="text-base font-bold text-slate-900 mt-0.5">Skillwar Gaming Pvt Ltd</div>
+              <div id="inv-prev-gst-addr" class="text-xs text-slate-600 mt-0.5">Tournament App Campaign</div>
+            </div>
+            <div class="text-right">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Campaign Status</span>
+              <div id="inv-prev-status" class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded mt-1 inline-block">
+                DEAL CONFIRMED
+              </div>
+            </div>
+          </div>
+
+          <!-- Line Items Table -->
+          <table class="w-full text-left border-collapse my-5 text-sm">
+            <thead>
+              <tr class="border-b border-slate-300 text-xs uppercase text-slate-500">
+                <th class="py-2.5">Description & Deliverables</th>
+                <th class="py-2.5 text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <tr>
+                <td class="py-3.5 pr-4">
+                  <div class="font-bold text-slate-900">YouTube Sponsorship — <span id="inv-prev-brand">Skillwar</span></div>
+                  <div id="inv-prev-deliverables-text" class="text-xs text-slate-600 mt-1 leading-relaxed"></div>
+                </td>
+                <td id="inv-prev-base" class="py-3.5 text-right font-semibold text-slate-900 align-top">₹80,000</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Totals & Advance Deduction -->
+          <div class="border-t border-slate-300 pt-4 space-y-2 text-sm">
+            <div class="flex justify-between text-slate-600">
+              <span>Subtotal</span>
+              <span id="inv-prev-subtotal" class="font-semibold text-slate-900">₹80,000</span>
+            </div>
+            <div class="flex justify-between text-slate-600">
+              <span>GST (<span id="inv-prev-gst-rate">0</span>%)</span>
+              <span id="inv-prev-gst-amt" class="font-semibold text-slate-900">₹0</span>
+            </div>
+            <div class="flex justify-between text-base font-bold text-slate-900 pt-1 border-t border-slate-200">
+              <span>Gross Total</span>
+              <span id="inv-prev-gross">₹80,000</span>
+            </div>
+            <div class="flex justify-between text-emerald-700 font-medium">
+              <span>Less: Advance Paid (<span id="inv-prev-adv-ref">Received</span>)</span>
+              <span id="inv-prev-less-adv">- ₹40,000</span>
+            </div>
+            <div class="flex justify-between items-center bg-slate-900 text-white px-4 py-3 rounded-xl text-base font-extrabold mt-2">
+              <span>Net Baki / Balance Payable</span>
+              <span id="inv-prev-net-baki" class="text-amber-400 text-lg">₹40,000</span>
+            </div>
+          </div>
+
+          <!-- Payment & Bank Info -->
+          <div class="mt-6 pt-4 border-t border-slate-200 flex flex-wrap justify-between items-end gap-4 text-xs text-slate-600">
+            <div>
+              <span class="font-bold text-slate-800 block uppercase text-[11px]">Payment / Bank Details:</span>
+              <span id="inv-prev-bank" class="font-mono text-slate-800 mt-0.5 block">UPI: blackflagarmy@upi | PAN: XXXXX0000X</span>
+            </div>
+            <div class="text-right">
+              <span class="font-semibold text-slate-800 block">Authorized Signatory</span>
+              <span class="text-slate-400">Team Black Flag Army</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Invoice Export Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button onclick="downloadInvoiceImage()" id="downloadInvBtn"
+            class="w-full py-3 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition flex items-center justify-center gap-2 shadow-lg">
+            <span>Download Invoice PNG</span>
+          </button>
+          <button onclick="window.print()"
+            class="w-full py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm border border-slate-700 transition flex items-center justify-center gap-2">
+            <span>Print / Save as PDF</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    const defaultData = {
+      creatorName: "Aawara Bhai",
+      dealStatus: "DEAL CONFIRMED",
+      brandName: "Skillwar",
+      brandCategory: "Tournament App",
+      initialQuote: 90000,
+      finalDeal: 80000,
+      uploadDate: "This Week",
+      advanceAmount: 40000,
+      advanceRef: "UPI / Received",
+      bakiCondition: "On Video Publish",
+      paymentNote: "50% Advance + 50% Baki after live link",
+      talkingPoints: "• Explain Skillwar daily Free Fire tournaments & entry flow\n• Mention instant withdrawal & bonus for viewers\n• Show app interface clearly for 45–60 seconds\n• Pin download link in description & top comment",
+      invNumber: "BFA-2026-001",
+      invDate: "06 Dec 2026",
+      gstRate: "0",
+      billedFrom: "Black Flag Army Media",
+      billedTo: "Skillwar Gaming",
+      brandGstAddress: "Tournament App Campaign",
+      bankDetails: "UPI: blackflagarmy@upi | PAN: XXXXX0000X",
+      deliverables: [
+        { text: "1 Integrated Video Shoutout (45–60 sec)", active: true },
+        { text: "Pinned Comment + Description Download Link", active: true },
+        { text: "1 Community Post with App Link", active: true }
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem("bfa_deal_state_v2")) || JSON.parse(JSON.stringify(defaultData));
+
+    function formatINR(num) {
+      const n = Number(num) || 0;
+      return "₹" + n.toLocaleString("en-IN");
+    }
+
+    function switchPreviewTab(tab) {
+      const viewCard = document.getElementById("view-card");
+      const viewInvoice = document.getElementById("view-invoice");
+      const tabCard = document.getElementById("tab-card");
+      const tabInvoice = document.getElementById("tab-invoice");
+
+      if (tab === "card") {
+        viewCard.classList.remove("hidden");
+        viewInvoice.classList.add("hidden");
+        tabCard.className = "px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 transition";
+        tabInvoice.className = "px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition";
+      } else {
+        viewCard.classList.add("hidden");
+        viewInvoice.classList.remove("hidden");
+        tabInvoice.className = "px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 transition";
+        tabCard.className = "px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition";
+      }
+    }
+
+    function initInputs() {
+      document.getElementById("creatorName").value = state.creatorName;
+      document.getElementById("dealStatus").value = state.dealStatus;
+      document.getElementById("brandName").value = state.brandName;
+      document.getElementById("brandCategory").value = state.brandCategory;
+      document.getElementById("initialQuote").value = state.initialQuote;
+      document.getElementById("finalDeal").value = state.finalDeal;
+      document.getElementById("uploadDate").value = state.uploadDate;
+      document.getElementById("advanceAmount").value = state.advanceAmount;
+      document.getElementById("advanceRef").value = state.advanceRef;
+      document.getElementById("bakiCondition").value = state.bakiCondition;
+      document.getElementById("paymentNote").value = state.paymentNote;
+      document.getElementById("talkingPoints").value = state.talkingPoints;
+      document.getElementById("invNumber").value = state.invNumber;
+      document.getElementById("invDate").value = state.invDate;
+      document.getElementById("gstRate").value = state.gstRate;
+      document.getElementById("billedFrom").value = state.billedFrom;
+      document.getElementById("billedTo").value = state.billedTo;
+      document.getElementById("brandGstAddress").value = state.brandGstAddress;
+      document.getElementById("bankDetails").value = state.bankDetails;
+      renderDeliverablesEditor();
+      renderPreview();
+    }
+
+    function renderDeliverablesEditor() {
+      const container = document.getElementById("deliverables-editor");
+      container.innerHTML = "";
+      state.deliverables.forEach((item, index) => {
+        const row = document.createElement("div");
+        row.className = "flex items-center gap-2";
+        row.innerHTML = `
+          <input type="checkbox" ${item.active ? "checked" : ""} onchange="toggleDeliverable(${index})"
+            class="w-4 h-4 accent-amber-500 rounded cursor-pointer shrink-0" />
+          <input type="text" value="${item.text.replace(/"/g, '&quot;')}" oninput="editDeliverable(${index}, this.value)"
+            class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+          <button onclick="removeDeliverable(${index})" class="text-slate-500 hover:text-rose-400 px-1.5 text-sm" title="Remove">✕</button>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function toggleDeliverable(index) {
+      state.deliverables[index].active = !state.deliverables[index].active;
+      saveAndRender();
+    }
+
+    function editDeliverable(index, value) {
+      state.deliverables[index].text = value;
+      saveAndRender();
+    }
+
+    function addDeliverable() {
+      state.deliverables.push({ text: "New Deliverable Item", active: true });
+      renderDeliverablesEditor();
+      saveAndRender();
+    }
+
+    function removeDeliverable(index) {
+      state.deliverables.splice(index, 1);
+      renderDeliverablesEditor();
+      saveAndRender();
+    }
+
+    function updateAll() {
+      state.creatorName = document.getElementById("creatorName").value;
+      state.dealStatus = document.getElementById("dealStatus").value;
+      state.brandName = document.getElementById("brandName").value;
+      state.brandCategory = document.getElementById("brandCategory").value;
+      state.initialQuote = Number(document.getElementById("initialQuote").value) || 0;
+      state.finalDeal = Number(document.getElementById("finalDeal").value) || 0;
+      state.uploadDate = document.getElementById("uploadDate").value;
+      state.advanceAmount = Number(document.getElementById("advanceAmount").value) || 0;
+      state.advanceRef = document.getElementById("advanceRef").value;
+      state.bakiCondition = document.getElementById("bakiCondition").value;
+      state.paymentNote = document.getElementById("paymentNote").value;
+      state.talkingPoints = document.getElementById("talkingPoints").value;
+      state.invNumber = document.getElementById("invNumber").value;
+      state.invDate = document.getElementById("invDate").value;
+      state.gstRate = document.getElementById("gstRate").value;
+      state.billedFrom = document.getElementById("billedFrom").value;
+      state.billedTo = document.getElementById("billedTo").value;
+      state.brandGstAddress = document.getElementById("brandGstAddress").value;
+      state.bankDetails = document.getElementById("bankDetails").value;
+      saveAndRender();
+    }
+
+    function saveAndRender() {
+      localStorage.setItem("bfa_deal_state_v2", JSON.stringify(state));
+      const badge = document.getElementById("save-badge");
+      badge.textContent = "Saved ✓";
+      setTimeout(() => { badge.textContent = "Auto-saved"; }, 1200);
+      renderPreview();
+    }
+
+    function renderPreview() {
+      const baki = Math.max(0, state.finalDeal - state.advanceAmount);
+      const paidPct = state.finalDeal > 0 ? Math.min(100, Math.round((state.advanceAmount / state.finalDeal) * 100)) : 0;
+
+      // Update Tracker UI
+      document.getElementById("bakiAmountDisplay").value = formatINR(baki);
+      document.getElementById("paid-percent-text").textContent = `${paidPct}% (${formatINR(state.advanceAmount)})`;
+      document.getElementById("baki-condition-text").textContent = state.bakiCondition || "On Video Publish";
+      document.getElementById("payment-progress-bar").style.width = `${paidPct}%`;
+      document.getElementById("payment-status-pill").textContent =
+        baki === 0 && state.finalDeal > 0 ? "100% Full Paid" : `${paidPct}% Paid • ${formatINR(baki)} Baki`;
+
+      // Update Creator Deal Card
+      document.getElementById("prev-status").textContent = state.dealStatus || "DEAL CONFIRMED";
+      document.getElementById("prev-brand").textContent = (state.brandName || "BRAND").toUpperCase();
+      document.getElementById("prev-creator").textContent = state.creatorName || "Creator";
+      document.getElementById("prev-category").textContent = state.brandCategory || "Sponsor";
+      document.getElementById("prev-date").textContent = state.uploadDate || "TBD";
+      document.getElementById("prev-quote").textContent = formatINR(state.initialQuote);
+      document.getElementById("prev-final").textContent = formatINR(state.finalDeal);
+      document.getElementById("prev-advance").textContent = formatINR(state.advanceAmount);
+      document.getElementById("prev-baki").textContent = formatINR(baki);
+      document.getElementById("prev-points").textContent = state.talkingPoints || "No special instructions.";
+      document.getElementById("prev-payment-terms").textContent = state.bakiCondition || "TBD";
+
+      const prevList = document.getElementById("prev-deliverables");
+      prevList.innerHTML = "";
+      const activeItems = state.deliverables.filter(d => d.active && d.text.trim() !== "");
+      if (activeItems.length === 0) {
+        prevList.innerHTML = `<li class="text-slate-500 text-xs italic">No deliverables selected</li>`;
+      } else {
+        activeItems.forEach(item => {
+          const li = document.createElement("li");
+          li.className = "flex items-start gap-2.5 text-slate-200 bg-slate-900/60 px-3 py-2 rounded-lg border border-slate-800/80";
+          li.innerHTML = `
+            <span class="text-emerald-400 font-bold mt-0.5">✓</span>
+            <span>${item.text}</span>
+          `;
+          prevList.appendChild(li);
+        });
+      }
+
+      // Update Brand Invoice Preview
+      const gstPercent = Number(state.gstRate) || 0;
+      const gstAmt = Math.round((state.finalDeal * gstPercent) / 100);
+      const grossTotal = state.finalDeal + gstAmt;
+      const netBakiPayable = Math.max(0, grossTotal - state.advanceAmount);
+
+      document.getElementById("inv-prev-from").textContent = state.billedFrom || "Black Flag Army Media";
+      document.getElementById("inv-prev-number").textContent = state.invNumber || "BFA-2026-001";
+      document.getElementById("inv-prev-date").textContent = state.invDate || "";
+      document.getElementById("inv-prev-to").textContent = state.billedTo || state.brandName;
+      document.getElementById("inv-prev-gst-addr").textContent = state.brandGstAddress || "";
+      document.getElementById("inv-prev-status").textContent = state.dealStatus;
+      document.getElementById("inv-prev-brand").textContent = state.brandName;
+      document.getElementById("inv-prev-deliverables-text").textContent = activeItems.map(i => i.text).join(" • ");
+      document.getElementById("inv-prev-base").textContent = formatINR(state.finalDeal);
+      document.getElementById("inv-prev-subtotal").textContent = formatINR(state.finalDeal);
+      document.getElementById("inv-prev-gst-rate").textContent = gstPercent;
+      document.getElementById("inv-prev-gst-amt").textContent = formatINR(gstAmt);
+      document.getElementById("inv-prev-gross").textContent = formatINR(grossTotal);
+      document.getElementById("inv-prev-adv-ref").textContent = state.advanceRef || "Received";
+      document.getElementById("inv-prev-less-adv").textContent = "- " + formatINR(state.advanceAmount);
+      document.getElementById("inv-prev-net-baki").textContent = formatINR(netBakiPayable);
+      document.getElementById("inv-prev-bank").textContent = state.bankDetails || "";
+    }
+
+    function copyWhatsAppText() {
+      const baki = Math.max(0, state.finalDeal - state.advanceAmount);
+      const activeItems = state.deliverables
+        .filter(d => d.active && d.text.trim() !== "")
+        .map(d => `✅ ${d.text}`)
+        .join("\n");
+
+      const msg = `*BLACK FLAG ARMY — NEW BRAND DEAL* 🔥\n\n` +
+        `👤 *Creator:* ${state.creatorName}\n` +
+        `🏢 *Brand:* ${state.brandName} (${state.brandCategory})\n` +
+        `💰 *Final Deal:* ${formatINR(state.finalDeal)} _(Quote: ${formatINR(state.initialQuote)})_\n` +
+        `💵 *Advance Received:* ${formatINR(state.advanceAmount)}\n` +
+        `⏳ *Baki (Balance):* ${formatINR(baki)} _(${state.bakiCondition})_\n` +
+        `📅 *Target Upload:* ${state.uploadDate}\n\n` +
+        `*Deliverables:*\n${activeItems}\n\n` +
+        `*Key Video Points:*\n${state.talkingPoints}`;
+
+      navigator.clipboard.writeText(msg).then(() => {
+        const btn = document.getElementById("copyBtn");
+        const orig = btn.innerHTML;
+        btn.innerHTML = "<span>Copied for WhatsApp! ✓</span>";
+        setTimeout(() => { btn.innerHTML = orig; }, 2000);
+      });
+    }
+
+    function copyPaymentReminder() {
+      const baki = Math.max(0, state.finalDeal - state.advanceAmount);
+      const msg = `*PAYMENT & BAKI SUMMARY — ${state.brandName.toUpperCase()}*\n\n` +
+        `• *Total Deal Amount:* ${formatINR(state.finalDeal)}\n` +
+        `• *Advance Paid:* ${formatINR(state.advanceAmount)} (${state.advanceRef})\n` +
+        `• *Baki (Balance Due):* ${formatINR(baki)}\n` +
+        `• *Baki Release Condition:* ${state.bakiCondition}\n` +
+        `• *Invoice No:* ${state.invNumber}`;
+
+      navigator.clipboard.writeText(msg).then(() => {
+        const btn = document.getElementById("copyPaymentBtn");
+        const orig = btn.innerHTML;
+        btn.innerHTML = "<span>Payment & Baki Summary Copied! ✓</span>";
+        setTimeout(() => { btn.innerHTML = orig; }, 2000);
+      });
+    }
+
+    function downloadCardImage() {
+      const card = document.getElementById("deal-card-capture");
+      const btn = document.getElementById("downloadBtn");
+      btn.innerHTML = "<span>Generating PNG...</span>";
+
+      html2canvas(card, { scale: 2, backgroundColor: "#090d16", useCORS: true }).then(canvas => {
+        const link = document.createElement("a");
+        const cleanBrand = (state.brandName || "deal").toLowerCase().replace(/[^a-z0-9]/g, "-");
+        link.download = `BFA-${cleanBrand}-creator-brief.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+        btn.innerHTML = "<span>Download Card as PNG</span>";
+      });
+    }
+
+    function downloadInvoiceImage() {
+      const inv = document.getElementById("invoice-capture");
+      const btn = document.getElementById("downloadInvBtn");
+      btn.innerHTML = "<span>Generating Invoice...</span>";
+
+      html2canvas(inv, { scale: 2, backgroundColor: "#ffffff", useCORS: true }).then(canvas => {
+        const link = document.createElement("a");
+        const cleanInv = (state.invNumber || "invoice").toLowerCase().replace(/[^a-z0-9]/g, "-");
+        link.download = `${cleanInv}-${(state.brandName || "brand").toLowerCase()}.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+        btn.innerHTML = "<span>Download Invoice PNG</span>";
+      });
+    }
+
+    function exportBackupJSON() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+      const link = document.createElement("a");
+      link.setAttribute("href", dataStr);
+      link.setAttribute("download", `BFA-Deal-Backup-${(state.brandName || "data").replace(/\s+/g, "-")}.json`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          state = { ...defaultData, ...imported };
+          localStorage.setItem("bfa_deal_state_v2", JSON.stringify(state));
+          initInputs();
+          alert("Backup restored successfully!");
+        } catch (err) {
+          alert("Invalid JSON backup file.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetDefaults() {
+      state = JSON.parse(JSON.stringify(defaultData));
+      localStorage.setItem("bfa_deal_state_v2", JSON.stringify(state));
+      initInputs();
+    }
+
+    initInputs();
+  </script>
+</body>
+</html>
